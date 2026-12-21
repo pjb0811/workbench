@@ -13,13 +13,13 @@ import {
 } from './code-editor-renderer';
 
 type CodeEditorProps = ComponentProps<
-  typeof import('@jbpark/ui-kit/CodeEditor').default
+  typeof import('@jbpark/ui-kit/CodeEditor').CodeEditor
 >;
 
 const received = vi.hoisted(() => [] as CodeEditorProps[]);
 
 vi.mock('@jbpark/ui-kit/CodeEditor', () => ({
-  default: (props: CodeEditorProps) => {
+  CodeEditor: (props: CodeEditorProps) => {
     received.push(props);
 
     return null;
