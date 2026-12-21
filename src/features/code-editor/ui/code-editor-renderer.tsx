@@ -1,5 +1,5 @@
 import { javascript } from '@codemirror/lang-javascript';
-import CodeEditor from '@jbpark/ui-kit/CodeEditor';
+import { CodeEditor } from '@jbpark/ui-kit/CodeEditor';
 import type { Extension } from '@uiw/react-codemirror';
 
 import type {
