@@ -1,5 +1,10 @@
 export { Workbench } from '@/widgets/workbench';
-export type { WorkbenchLayoutProps, WorkbenchProps } from '@/widgets/workbench';
+export type {
+  WorkbenchHandle,
+  WorkbenchLayoutProps,
+  WorkbenchOpenFileOptions,
+  WorkbenchProps,
+} from '@/widgets/workbench';
 
 export { FileTree } from '@/features/file-tree';
 export type {
@@ -15,6 +20,7 @@ export type {
   WorkbenchEditorLanguage,
   WorkbenchEditorProps,
   WorkbenchEditorRenderer,
+  WorkbenchEditorReveal,
 } from '@/features/file-editor';
 
 export { createFsAdapter } from '@/features/fs-adapter';

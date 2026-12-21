@@ -1,10 +1,13 @@
+import { type ComponentProps, useEffect, useState } from 'react';
+
 import { javascript } from '@codemirror/lang-javascript';
 import CodeEditor from '@jbpark/ui-kit/CodeEditor';
-import type { Extension } from '@uiw/react-codemirror';
+import { EditorView, type Extension } from '@uiw/react-codemirror';
 
 import type {
   WorkbenchEditorLanguage,
   WorkbenchEditorRenderer,
+  WorkbenchEditorReveal,
 } from '@/features/file-editor';
 
 /** CodeMirror language extensions keyed by Workbench language. */
@@ -20,6 +23,37 @@ export interface CodeEditorRendererOptions {
    */
   languages?: CodeEditorLanguages;
 }
+
+type RevealingCodeEditorProps = ComponentProps<typeof CodeEditor> & {
+  reveal?: WorkbenchEditorReveal;
+};
+
+// A component of its own, because the renderer is called during the parent's
+// render and cannot hold the editor view.
+const RevealingCodeEditor = ({
+  reveal,
+  ...props
+}: RevealingCodeEditorProps) => {
+  const [view, setView] = useState<EditorView>();
+
+  useEffect(() => {
+    if (!view || !reveal) {
+      return;
+    }
+
+    const { doc } = view.state;
+    const line = doc.line(
+      Math.min(Math.max(1, Math.trunc(reveal.line)), doc.lines),
+    );
+
+    view.dispatch({
+      selection: { anchor: line.from },
+      effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+    });
+  }, [view, reveal]);
+
+  return <CodeEditor {...props} onCreateEditor={editor => setView(editor)} />;
+};
 
 /**
  * Creates a renderer backed by `@jbpark/ui-kit/CodeEditor`. Create it once,
@@ -37,8 +71,8 @@ export function createCodeEditorRenderer({
     ...languages,
   };
 
-  return ({ content, language, readOnly, theme, onChange, onSave }) => (
-    <CodeEditor
+  return ({ content, language, readOnly, theme, onChange, onSave, reveal }) => (
+    <RevealingCodeEditor
       value={content}
       language={extensions[language] ?? null}
       readOnly={readOnly}
@@ -47,6 +81,7 @@ export function createCodeEditorRenderer({
       height="100%"
       onChange={onChange}
       onSave={onSave}
+      reveal={reveal}
     />
   );
 }

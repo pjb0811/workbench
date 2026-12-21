@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 
 import {
   act,
@@ -16,7 +16,7 @@ import type { WorkbenchEditorRenderer } from '@/features/file-editor';
 import type { WorkbenchAdapter } from '@/entities/adapter';
 import type { WorkbenchNode } from '@/entities/node';
 
-import { Workbench } from './workbench';
+import { Workbench, type WorkbenchHandle } from './workbench';
 
 class ResizeObserverMock {
   constructor(private callback: ResizeObserverCallback) {}
@@ -73,11 +73,13 @@ const createAdapter = (
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>(done => {
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
 
-  return { promise, resolve };
+  return { promise, resolve, reject };
 };
 
 const openFile = async (name: string) => {
@@ -739,6 +741,152 @@ describe('Workbench', () => {
       expect(
         view.container.firstElementChild?.hasAttribute('data-readonly'),
       ).toBe(false);
+    });
+  });
+
+  describe('ref handle', () => {
+    const renderWithHandle = (adapter: WorkbenchAdapter) => {
+      const ref = createRef<WorkbenchHandle>();
+      const renderEditor = vi.fn(renderTextarea);
+
+      render(
+        <Workbench ref={ref} adapter={adapter} renderEditor={renderEditor} />,
+      );
+
+      return { handle: () => ref.current!, renderEditor };
+    };
+    const lastReveal = (renderEditor: { mock: { calls: unknown[][] } }) =>
+      (renderEditor.mock.calls.at(-1)?.[0] as { reveal?: unknown }).reveal;
+
+    it('opens a file the tree has not loaded', async () => {
+      const adapter = createAdapter(
+        { 'src/b.ts': 'b' },
+        { getTree: vi.fn(async () => []) },
+      );
+      const { handle } = renderWithHandle(adapter);
+      const node = { id: 'src/b.ts', name: 'b.ts', kind: 'file' as const };
+
+      await waitFor(() => expect(adapter.getTree).toHaveBeenCalled());
+      await act(() => handle().openFile(node));
+
+      expect(screen.getByRole('textbox', { name: 'b.ts' })).toHaveProperty(
+        'value',
+        'b',
+      );
+      expect(adapter.readFile).toHaveBeenCalledExactlyOnceWith(node);
+    });
+
+    it('activates an open file and keeps its unsaved content', async () => {
+      const adapter = createAdapter({ 'a.ts': 'a', 'b.ts': 'b' });
+      const { handle } = renderWithHandle(adapter);
+
+      fireEvent.change(await openFile('a.ts'), { target: { value: 'a2' } });
+      await openFile('b.ts');
+      await act(() => handle().openFile(file('a.ts')));
+
+      expect(screen.getByRole('textbox', { name: 'a.ts' })).toHaveProperty(
+        'value',
+        'a2',
+      );
+      expect(adapter.readFile).toHaveBeenCalledTimes(2);
+    });
+
+    it('opens only the latest of two requests', async () => {
+      const slow = deferred<string>();
+      const adapter = createAdapter(
+        { 'a.ts': 'a', 'b.ts': 'b' },
+        {
+          readFile: vi.fn(async (node: WorkbenchNode) =>
+            node.id === 'a.ts' ? slow.promise : 'b',
+          ),
+        },
+      );
+      const { handle } = renderWithHandle(adapter);
+
+      await screen.findByText('a.ts');
+
+      let first!: Promise<void>;
+
+      await act(async () => {
+        first = handle().openFile(file('a.ts'));
+        await handle().openFile(file('b.ts'));
+      });
+      await act(async () => {
+        slow.resolve('a');
+        await first;
+      });
+
+      expect(screen.queryByRole('textbox', { name: 'a.ts' })).toBeNull();
+      expect(screen.getByRole('textbox', { name: 'b.ts' })).toBeTruthy();
+    });
+
+    it('resolves a replaced request whose read fails', async () => {
+      const slow = deferred<string>();
+      const adapter = createAdapter(
+        { 'a.ts': 'a', 'b.ts': 'b' },
+        {
+          readFile: vi.fn(async (node: WorkbenchNode) =>
+            node.id === 'a.ts' ? slow.promise : 'b',
+          ),
+        },
+      );
+      const { handle } = renderWithHandle(adapter);
+
+      await screen.findByText('a.ts');
+
+      let first!: Promise<void>;
+
+      await act(async () => {
+        first = handle().openFile(file('a.ts'));
+        await handle().openFile(file('b.ts'));
+      });
+      await act(async () => {
+        slow.reject(new Error('no access'));
+        await expect(first).resolves.toBeUndefined();
+      });
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('textbox', { name: 'b.ts' })).toBeTruthy();
+    });
+
+    it('passes the line to the renderer as a new reveal for every request', async () => {
+      const adapter = createAdapter({ 'a.ts': 'a', 'b.ts': 'b' });
+      const { handle, renderEditor } = renderWithHandle(adapter);
+
+      await screen.findByText('a.ts');
+      await act(() => handle().openFile(file('a.ts'), { line: 12 }));
+
+      const first = lastReveal(renderEditor);
+
+      expect(first).toEqual({ line: 12 });
+
+      await act(() => handle().openFile(file('a.ts'), { line: 12 }));
+
+      expect(lastReveal(renderEditor)).toEqual({ line: 12 });
+      expect(lastReveal(renderEditor)).not.toBe(first);
+
+      await openFile('b.ts');
+
+      expect(lastReveal(renderEditor)).toBeUndefined();
+
+      fireEvent.click(screen.getByRole('tab', { name: 'a.ts' }));
+
+      expect(lastReveal(renderEditor)).toBeUndefined();
+    });
+
+    it('rejects and shows the error when the read fails', async () => {
+      const adapter = createAdapter(
+        { 'a.ts': 'a' },
+        { readFile: vi.fn(async () => Promise.reject(new Error('no access'))) },
+      );
+      const { handle } = renderWithHandle(adapter);
+
+      await screen.findByText('a.ts');
+      await act(() =>
+        expect(handle().openFile(file('a.ts'))).rejects.toThrow('no access'),
+      );
+
+      expect(screen.getByRole('alert').textContent).toBe('no access');
     });
   });
 });

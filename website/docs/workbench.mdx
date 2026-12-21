@@ -42,6 +42,7 @@ import { codeEditorRenderer } from '@jbpark/workbench/code-editor';
 | `maxSidebarSize`     | `number`                                                                         | Widest sidebar width in percent. Defaults to `50`                                                      |
 | `onSidebarResize`    | `(size: number) => void`                                                         | Called when a drag or key press that changed the sidebar width ends                                    |
 | `renderLayout`       | `(props: WorkbenchLayoutProps) => ReactNode`                                     | Arranges the tree and the editor instead of the built-in layout. See [Custom layout](#custom-layout)   |
+| `ref`                | `Ref<WorkbenchHandle>`                                                           | Receives commands such as `openFile`. See [Opening a file from code](#opening-a-file-from-code)        |
 
 ## Behavior
 
@@ -197,3 +198,38 @@ const isNarrow = useMediaQuery('(max-width: 640px)');
 Switching between layouts mounts the regions again. Open tabs and unsaved
 edits are kept, but the tree's expanded folders and the editor's undo history
 start over.
+
+## Opening a file from code
+
+Pass a `ref` to get a `WorkbenchHandle`. Its `openFile(node, options?)` opens a
+file the way a tree click does, for example from a search result or a file
+name palette:
+
+```tsx
+const workbench = useRef<WorkbenchHandle>(null);
+
+const showResult = (path: string, line: number) =>
+  workbench.current?.openFile(
+    { id: path, name: path.split('/').at(-1)!, kind: 'file' },
+    { line },
+  );
+
+<Workbench
+  ref={workbench}
+  adapter={adapter}
+  renderEditor={codeEditorRenderer}
+/>;
+```
+
+- The node need not be loaded in the tree. Its `id` is what
+  `adapter.readFile` receives, so a path is enough for an adapter whose ids are
+  paths. The tree highlights the file only when its row is loaded.
+- A file that is already open is activated and keeps its unsaved edits.
+- When two requests overlap, only the latest one opens, as with two clicks.
+- The promise resolves once the file is shown, or when a later request
+  replaces it. It rejects when the read fails, and the widget shows the error
+  as it does for a click.
+- `line` (1-based) reaches the editor renderer as `reveal`. The ui-kit renderer
+  puts the cursor at the start of that line and scrolls it into view; a line
+  past the end means the last line. See
+  [The renderer contract](./file-editor.mdx#the-renderer-contract).
