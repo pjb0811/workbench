@@ -3,6 +3,7 @@ import type {
   WorkbenchColorTheme,
   WorkbenchEditorLanguage,
   WorkbenchEditorRenderer,
+  WorkbenchEditorReveal,
 } from '../model/editor-contract';
 
 export interface FileEditorProps {
@@ -15,6 +16,8 @@ export interface FileEditorProps {
   theme?: WorkbenchColorTheme;
   onChange: (content: string) => void;
   onSave?: (content: string) => void;
+  /** Passed to the renderer as `reveal`. */
+  reveal?: WorkbenchEditorReveal;
   /**
    * Renders the editor. It is called during render, so keep editor state in a
    * component it returns. `@jbpark/workbench/code-editor` provides the ui-kit
@@ -33,6 +36,7 @@ export const FileEditor = ({
   theme = 'light',
   onChange,
   onSave,
+  reveal,
   renderEditor,
 }: FileEditorProps) => {
   return (
@@ -48,6 +52,7 @@ export const FileEditor = ({
           // ignores `readOnly` still cannot change the file.
           onChange: readOnly ? ignoreChange : onChange,
           onSave: readOnly ? undefined : onSave,
+          reveal,
         })}
       </div>
     </div>

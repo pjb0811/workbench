@@ -16,6 +16,11 @@ export type WorkbenchEditorLanguage =
   | 'markdown'
   | 'plaintext';
 
+/** A position for the editor to move to. Lines are 1-based. */
+export interface WorkbenchEditorReveal {
+  line: number;
+}
+
 /** Color scheme of the widget and the editor inside it. */
 export type WorkbenchColorTheme = 'dark' | 'light';
 
@@ -35,6 +40,13 @@ export interface WorkbenchEditorProps {
   onChange: (content: string) => void;
   /** Called with the latest text when the user asks to save. */
   onSave?: (content: string) => void;
+  /**
+   * A line to select and scroll into view. Each request is a new object, so
+   * a renderer applies it when the object changes, and the same line can be
+   * requested twice. A line past the end means the last line. Renderers that
+   * ignore it still work.
+   */
+  reveal?: WorkbenchEditorReveal;
 }
 
 export type WorkbenchEditorRenderer = (

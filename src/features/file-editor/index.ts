@@ -6,4 +6,5 @@ export type {
   WorkbenchEditorLanguage,
   WorkbenchEditorProps,
   WorkbenchEditorRenderer,
+  WorkbenchEditorReveal,
 } from './model/editor-contract';

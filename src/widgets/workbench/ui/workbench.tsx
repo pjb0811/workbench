@@ -1,4 +1,12 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 
 import { useSplitResize } from '@jbpark/use-hooks';
 
@@ -6,6 +14,7 @@ import {
   FileEditor,
   type WorkbenchColorTheme,
   type WorkbenchEditorRenderer,
+  type WorkbenchEditorReveal,
 } from '@/features/file-editor';
 import { FileTree, type FileTreeIconRenderer } from '@/features/file-tree';
 
@@ -27,7 +36,29 @@ export interface WorkbenchLayoutProps {
   sidebarId: string;
 }
 
+export interface WorkbenchOpenFileOptions {
+  /** A 1-based line to select and scroll into view, passed as `reveal`. */
+  line?: number;
+}
+
+/** Commands for a `Workbench`, received through its `ref`. */
+export interface WorkbenchHandle {
+  /**
+   * Opens `node` in a tab, or activates its tab when it is already open, as a
+   * tree click does. The node need not be loaded in the tree: a file's `id`
+   * is what `adapter.readFile` receives. Resolves once the file is shown, or
+   * when a later request replaces this one. Rejects when the read fails; the
+   * widget also shows the error.
+   */
+  openFile: (
+    node: WorkbenchNode,
+    options?: WorkbenchOpenFileOptions,
+  ) => Promise<void>;
+}
+
 export interface WorkbenchProps {
+  /** Receives the `WorkbenchHandle`. */
+  ref?: Ref<WorkbenchHandle>;
   /** Data source for the tree and the files. Replacing it reloads the tree. */
   adapter: WorkbenchAdapter;
   /**
@@ -92,6 +123,11 @@ interface Session {
   /** Ids of the tabs whose save is in flight. */
   savingIds: string[];
   error?: string;
+  /**
+   * The line the editor of tab `tabId` moves to, until another file opens or
+   * a tab is activated.
+   */
+  reveal?: { tabId: string; position: WorkbenchEditorReveal };
 }
 
 const createSession = (adapter: WorkbenchAdapter): Session => ({
@@ -105,7 +141,10 @@ const createSession = (adapter: WorkbenchAdapter): Session => ({
 const toMessage = (reason: unknown) =>
   reason instanceof Error ? reason.message : String(reason);
 
+const ignoreError = () => {};
+
 export const Workbench = ({
+  ref,
   adapter,
   renderEditor,
   readOnly = false,
@@ -121,6 +160,9 @@ export const Workbench = ({
   const [session, setSession] = useState(() => createSession(adapter));
   const savingRef = useRef(new Set<string>());
   const closingRef = useRef(new Set<string>());
+  // Counts `openFile` requests. A request is current while the count is the
+  // one it took, so a replaced request does not reject.
+  const openRequestRef = useRef(0);
   const sidebarId = useId();
   const sidebar = useSplitResize({
     // The hook reads `defaultSize` only on mount and clamps only on input, so
@@ -151,6 +193,9 @@ export const Workbench = ({
   useEffect(() => {
     let cancelled = false;
 
+    // A read through the replaced adapter can no longer show its file.
+    openRequestRef.current += 1;
+
     // `cancelled` drops a response that arrives after the adapter was
     // replaced or the widget unmounted.
     adapter.getTree().then(
@@ -175,7 +220,17 @@ export const Workbench = ({
     };
   }, [adapter]);
 
-  const openFile = async (node: WorkbenchNode) => {
+  const openFile = async (
+    node: WorkbenchNode,
+    { line }: WorkbenchOpenFileOptions = {},
+  ) => {
+    openRequestRef.current += 1;
+    const request = openRequestRef.current;
+
+    // A new object for every request, so the same line can be revealed again.
+    const reveal =
+      line === undefined ? undefined : { tabId: node.id, position: { line } };
+
     // An open file is only activated; its tab keeps the unsaved edits.
     if (session.tabs.some(tab => tab.node.id === node.id)) {
       setSession(current => ({
@@ -183,6 +238,7 @@ export const Workbench = ({
         openingId: undefined,
         activeTabId: node.id,
         error: undefined,
+        reveal,
       }));
 
       return;
@@ -207,6 +263,7 @@ export const Workbench = ({
               ...current,
               openingId: undefined,
               activeTabId: node.id,
+              reveal,
               tabs: current.tabs.some(tab => tab.node.id === node.id)
                 ? current.tabs
                 : [...current.tabs, { node, content, savedContent: content }],
@@ -219,8 +276,14 @@ export const Workbench = ({
           ? { ...current, openingId: undefined, error: toMessage(reason) }
           : current,
       );
+
+      if (openRequestRef.current === request) {
+        throw reason;
+      }
     }
   };
+
+  useImperativeHandle(ref, () => ({ openFile }));
 
   const updateTab = (
     current: Session,
@@ -333,7 +396,8 @@ export const Workbench = ({
       selectedId={session.openingId ?? activeTabId}
       loading={session.treeLoading}
       renderIcon={renderIcon}
-      onSelect={node => void openFile(node)}
+      // The widget shows a read error, so the rejection needs no handling.
+      onSelect={node => void openFile(node).catch(ignoreError)}
       onExpand={node => adapter.loadChildren(node)}
       onError={reason =>
         setSession(current => ({ ...current, error: reason.message }))
@@ -351,7 +415,11 @@ export const Workbench = ({
           activeTabId={activeTabId}
           renderIcon={renderIcon}
           onActivate={id =>
-            setSession(current => ({ ...current, activeTabId: id }))
+            setSession(current => ({
+              ...current,
+              activeTabId: id,
+              reveal: undefined,
+            }))
           }
           onClose={id => void requestClose(id)}
           onReorder={(fromId, toId) =>
@@ -390,6 +458,11 @@ export const Workbench = ({
           theme={colorTheme}
           onChange={content => changeContent(activeTab.node.id, content)}
           onSave={content => void save(activeTab.node.id, content)}
+          reveal={
+            session.reveal?.tabId === activeTab.node.id
+              ? session.reveal.position
+              : undefined
+          }
           renderEditor={renderEditor}
         />
       ) : (

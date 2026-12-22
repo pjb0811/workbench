@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import { EditorView } from '@uiw/react-codemirror';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FileEditor } from '@/features/file-editor';
@@ -47,5 +48,35 @@ describe('codeEditorRenderer in FileEditor', () => {
         .querySelector('.cm-content')
         ?.getAttribute('contenteditable'),
     ).toBe('false');
+  });
+
+  it('selects the revealed line and reveals it again for a new request', () => {
+    const content = ['one', 'two', 'three', 'four'].join('\n');
+    const renderAt = (line: number) => (
+      <FileEditor
+        content={content}
+        readOnly
+        onChange={() => {}}
+        reveal={{ line }}
+        renderEditor={codeEditorRenderer}
+      />
+    );
+    const view = render(renderAt(3));
+    const editor = EditorView.findFromDOM(
+      view.container.querySelector<HTMLElement>('.cm-editor')!,
+    )!;
+    const cursorLine = () =>
+      editor.state.doc.lineAt(editor.state.selection.main.head).number;
+
+    expect(cursorLine()).toBe(3);
+
+    editor.dispatch({ selection: { anchor: 0 } });
+    view.rerender(renderAt(3));
+
+    expect(cursorLine()).toBe(3);
+
+    view.rerender(renderAt(99));
+
+    expect(cursorLine()).toBe(4);
   });
 });

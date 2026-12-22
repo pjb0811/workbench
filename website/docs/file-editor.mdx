@@ -30,6 +30,7 @@ and a plain `<textarea>`, and change the filename to see language detection.
 | `readOnly`     | `boolean`                   | Defaults to `false`. While set, `FileEditor` drops calls to `onChange` and `onSave` even if the renderer makes them |
 | `theme`        | `'dark' \| 'light'`         | Defaults to `'light'`                                                                                               |
 | `language`     | `WorkbenchEditorLanguage`   | Overrides the language detected from `filename`                                                                     |
+| `reveal`       | `{ line: number }`          | Passed to the renderer as `reveal`                                                                                  |
 
 The renderer output is wrapped in `[data-workbench-editor]` (with
 `data-readonly`) and `[data-workbench-content]`, which stay the same whichever
@@ -39,15 +40,16 @@ editor you use.
 
 `renderEditor` receives `WorkbenchEditorProps`:
 
-| Prop       | Type                                       | Meaning                                           |
-| ---------- | ------------------------------------------ | ------------------------------------------------- |
-| `filename` | `string`                                   | Name of the open file                             |
-| `content`  | `string`                                   | Current text                                      |
-| `language` | `WorkbenchEditorLanguage`                  | Detected from `filename`, or `plaintext`          |
-| `readOnly` | `boolean`                                  | The editor must not change or save the file       |
-| `theme`    | `'dark' \| 'light'`                        | Color scheme to render                            |
-| `onChange` | `(content: string) => void`                | Report an edit                                    |
-| `onSave`   | `((content: string) => void) \| undefined` | Save the latest text; `undefined` while read-only |
+| Prop       | Type                                       | Meaning                                                                                                                                                                        |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `filename` | `string`                                   | Name of the open file                                                                                                                                                          |
+| `content`  | `string`                                   | Current text                                                                                                                                                                   |
+| `language` | `WorkbenchEditorLanguage`                  | Detected from `filename`, or `plaintext`                                                                                                                                       |
+| `readOnly` | `boolean`                                  | The editor must not change or save the file                                                                                                                                    |
+| `theme`    | `'dark' \| 'light'`                        | Color scheme to render                                                                                                                                                         |
+| `onChange` | `(content: string) => void`                | Report an edit                                                                                                                                                                 |
+| `onSave`   | `((content: string) => void) \| undefined` | Save the latest text; `undefined` while read-only                                                                                                                              |
+| `reveal`   | `{ line: number } \| undefined`            | A 1-based line to select and scroll into view. Apply it when the object changes: each request is a new object, so the same line can be asked for twice. Ignoring it is allowed |
 
 `detectLanguage(filename)` maps the last extension, ignoring case, to
 `javascript`, `jsx`, `typescript`, `tsx`, `json`, `css`, `html` or `markdown`.
