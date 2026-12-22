@@ -1,7 +1,7 @@
 import { type ComponentProps, useEffect, useState } from 'react';
 
 import { javascript } from '@codemirror/lang-javascript';
-import CodeEditor from '@jbpark/ui-kit/CodeEditor';
+import { CodeEditor } from '@jbpark/ui-kit/CodeEditor';
 import { EditorView, type Extension } from '@uiw/react-codemirror';
 
 import type {
