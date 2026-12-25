@@ -92,15 +92,13 @@ describe('FileTree', () => {
 
   it('renders consumer icons and updates them on keyboard expansion', () => {
     const nodes = [{ ...directory(), children: [file('index.ts')] }];
+    const folderIcon = (expanded: boolean) =>
+      expanded ? 'folder-open' : 'folder';
     const renderIcon = vi.fn(({ node, expanded }) => (
       <svg
         data-testid={`icon-${node.id}`}
         data-icon={
-          node.kind === 'directory'
-            ? expanded
-              ? 'folder-open'
-              : 'folder'
-            : 'typescript'
+          node.kind === 'directory' ? folderIcon(expanded) : 'typescript'
         }
       >
         <title>Decorative icon</title>
