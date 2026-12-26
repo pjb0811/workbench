@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type ReactNode,
   type Ref,
   useEffect,
@@ -22,7 +23,7 @@ import type { WorkbenchAdapter } from '@/entities/adapter';
 import type { WorkbenchNode } from '@/entities/node';
 
 import { type OpenTab, closeTab, isDirty, moveTab } from '../model/open-tabs';
-import { FileTabs } from './file-tabs';
+import { FileTabs, getTabElementId } from './file-tabs';
 
 export interface WorkbenchLayoutProps {
   /** The file tree region, `[data-workbench-sidebar]`. */
@@ -143,6 +144,13 @@ const toMessage = (reason: unknown) =>
 
 const ignoreError = () => {};
 
+const tabPanelStyle: CSSProperties = {
+  display: 'flex',
+  flex: 1,
+  flexDirection: 'column',
+  minHeight: 0,
+};
+
 export const Workbench = ({
   ref,
   adapter,
@@ -164,6 +172,8 @@ export const Workbench = ({
   // one it took, so a replaced request does not reject.
   const openRequestRef = useRef(0);
   const sidebarId = useId();
+  const tabsId = useId();
+  const panelId = `${tabsId}-panel`;
   const sidebar = useSplitResize({
     // The hook reads `defaultSize` only on mount and clamps only on input, so
     // a saved width outside the limits is clamped here.
@@ -350,11 +360,12 @@ export const Workbench = ({
 
   // Closing a dirty tab waits for `onBeforeCloseTab`. While its answer is
   // pending, the tab stays open and further close requests for it are ignored.
+  // Resolves to whether the tab closed.
   const requestClose = async (id: string) => {
     const tab = session.tabs.find(item => item.node.id === id);
 
     if (!tab || closingRef.current.has(id)) {
-      return;
+      return false;
     }
 
     const close = () =>
@@ -366,7 +377,7 @@ export const Workbench = ({
     if (readOnly || !isDirty(tab) || !onBeforeCloseTab) {
       close();
 
-      return;
+      return true;
     }
 
     closingRef.current.add(id);
@@ -379,8 +390,12 @@ export const Workbench = ({
       if (isAllowed) {
         close();
       }
+
+      return isAllowed;
     } catch (reason) {
       update(adapter, current => ({ ...current, error: toMessage(reason) }));
+
+      return false;
     } finally {
       closingRef.current.delete(id);
     }
@@ -388,6 +403,7 @@ export const Workbench = ({
 
   const { tabs, activeTabId, error } = session;
   const activeTab = tabs.find(tab => tab.node.id === activeTabId);
+  const activeTabIndex = tabs.findIndex(tab => tab.node.id === activeTabId);
   const isActiveDirty = activeTab !== undefined && isDirty(activeTab);
 
   const tree = (
@@ -413,6 +429,8 @@ export const Workbench = ({
             dirty: !readOnly && isDirty(tab),
           }))}
           activeTabId={activeTabId}
+          idPrefix={tabsId}
+          panelId={panelId}
           renderIcon={renderIcon}
           onActivate={id =>
             setSession(current => ({
@@ -421,7 +439,7 @@ export const Workbench = ({
               reveal: undefined,
             }))
           }
-          onClose={id => void requestClose(id)}
+          onClose={requestClose}
           onReorder={(fromId, toId) =>
             setSession(current => ({
               ...current,
@@ -449,22 +467,32 @@ export const Workbench = ({
         </div>
       )}
       {activeTab ? (
-        <FileEditor
-          // A new editor per tab, so undo history never crosses files.
-          key={activeTab.node.id}
-          filename={activeTab.node.name}
-          content={activeTab.content}
-          readOnly={readOnly}
-          theme={colorTheme}
-          onChange={content => changeContent(activeTab.node.id, content)}
-          onSave={content => void save(activeTab.node.id, content)}
-          reveal={
-            session.reveal?.tabId === activeTab.node.id
-              ? session.reveal.position
-              : undefined
-          }
-          renderEditor={renderEditor}
-        />
+        <div
+          role="tabpanel"
+          id={panelId}
+          aria-labelledby={getTabElementId(tabsId, activeTabIndex)}
+          // Inline, so stylesheets that size [data-workbench-editor] as a flex
+          // child of [data-workbench-main] keep working through this wrapper.
+          style={tabPanelStyle}
+          data-workbench-panel
+        >
+          <FileEditor
+            // A new editor per tab, so undo history never crosses files.
+            key={activeTab.node.id}
+            filename={activeTab.node.name}
+            content={activeTab.content}
+            readOnly={readOnly}
+            theme={colorTheme}
+            onChange={content => changeContent(activeTab.node.id, content)}
+            onSave={content => void save(activeTab.node.id, content)}
+            reveal={
+              session.reveal?.tabId === activeTab.node.id
+                ? session.reveal.position
+                : undefined
+            }
+            renderEditor={renderEditor}
+          />
+        </div>
       ) : (
         <div data-workbench-empty>Select a file to open it.</div>
       )}
