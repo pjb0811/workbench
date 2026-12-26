@@ -66,11 +66,30 @@ import { codeEditorRenderer } from '@jbpark/workbench/code-editor';
   to its left when it was last. Drag a tab onto another to move it there
   (native HTML drag and drop); a middle click closes it. Tab icons come from
   `renderIcon`, called with `expanded: false`.
+- **Keyboard.** The tabs follow the
+  [WAI-ARIA tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with
+  manual activation. One tab is in the Tab order at a time: Tab enters the tab
+  list on the active tab, and the next Tab press leaves it from whichever tab
+  has focus. Inside it:
+
+  | Key                                      | Action                                               |
+  | ---------------------------------------- | ---------------------------------------------------- |
+  | Left / Right                             | Focus the previous / next tab, wrapping at the ends  |
+  | Home / End                               | Focus the first / last tab                           |
+  | Enter / Space                            | Activate the focused tab                             |
+  | Delete / Backspace                       | Close the focused tab, then focus the new active tab |
+  | Alt+Shift+Left / Right (Option on a Mac) | Move the focused tab one place; it keeps focus       |
+
+  The close buttons stay clickable but are out of the Tab order. Closing by
+  key goes through `onBeforeCloseTab` like the close button. A moved tab's new
+  position is announced through a polite live region. The editor is the tab
+  panel (`role="tabpanel"`), labelled by the active tab.
+
 - **Closing unsaved tabs.** Closing a tab discards its unsaved edits unless
-  `onBeforeCloseTab` stops it. Both the close button and a middle click call
-  it for a dirty tab with the tab's file and current content; clean tabs close
-  without it. Return `false` (or a promise of `false`) to keep the tab, or
-  `true` to close it. The tab stays open while a returned promise is pending,
+  `onBeforeCloseTab` stops it. The close button, a middle click and the close
+  keys call it for a dirty tab with the tab's file and current content; clean
+  tabs close without it. Return `false` (or a promise of `false`) to keep the
+  tab, or `true` to close it. The tab stays open while a returned promise is pending,
   and closing it again meanwhile does not call the callback a second time. A
   thrown error or rejection keeps the tab open and shows its message in
   `[data-workbench-error]`. Workbench ships no dialog, so ask with
