@@ -65,13 +65,13 @@ export function App() {
 
 Workbench renders unstyled markup until you add styles. The [Styling](https://workbench-guide.vercel.app/docs/styling) page lists every attribute and has a complete Tailwind CSS v4 stylesheet.
 
-| Guide                                                              | Covers                                                                    |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| [Workbench](https://workbench-guide.vercel.app/docs/workbench)     | Props, saving, tabs, read-only, theme, resizing                           |
-| [File tree](https://workbench-guide.vercel.app/docs/file-tree)     | `FileTree` on its own, lazy loading, icons                                |
-| [File editor](https://workbench-guide.vercel.app/docs/file-editor) | `FileEditor`, the renderer contract, the CodeMirror entry, custom editors |
-| [Adapters](https://workbench-guide.vercel.app/docs/adapters)       | `createFsAdapter`, `createHttpAdapter`, writing your own                  |
-| [Styling](https://workbench-guide.vercel.app/docs/styling)         | Every `data-*` attribute, inline styles, a Tailwind CSS v4 stylesheet     |
+| Guide                                                              | Covers                                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| [Workbench](https://workbench-guide.vercel.app/docs/workbench)     | Props, saving, tabs, read-only, theme, resizing                            |
+| [File tree](https://workbench-guide.vercel.app/docs/file-tree)     | `FileTree` on its own, lazy loading, icons                                 |
+| [File editor](https://workbench-guide.vercel.app/docs/file-editor) | `FileEditor`, the renderer contract, the CodeMirror entry, custom editors  |
+| [Adapters](https://workbench-guide.vercel.app/docs/adapters)       | `createFsAdapter`, `createHttpAdapter`, writing your own, a GitHub example |
+| [Styling](https://workbench-guide.vercel.app/docs/styling)         | Every `data-*` attribute, inline styles, a Tailwind CSS v4 stylesheet      |
 
 ## Package entries
 

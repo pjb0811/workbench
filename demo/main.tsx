@@ -12,6 +12,7 @@ import {
 } from '@/index';
 
 import { renderFileIcon } from './file-icon';
+import { createGithubAdapter } from './github-adapter';
 import './style.css';
 
 // Uses only the package entries (`@/index`, `@/code-editor`), the same API a
@@ -37,10 +38,40 @@ const connectMockHttp = (): Connection => ({
   readOnly: true,
 });
 
+// Accepts `owner/repo`, optionally followed by `@ref`.
+const connectGithub = (source: string): Connection | undefined => {
+  const [repository, ref] = source.trim().split('@');
+  const [owner, repo, ...rest] = repository.split('/');
+
+  if (!owner || !repo || rest.length > 0) {
+    return undefined;
+  }
+
+  return {
+    adapter: createGithubAdapter({ owner, repo, ref: ref || undefined }),
+    label: `GitHub: ${repository}${ref ? `@${ref}` : ''}`,
+    readOnly: true,
+  };
+};
+
 function Demo() {
   const [connection, setConnection] = useState<Connection>();
   const [colorTheme, setColorTheme] = useState<WorkbenchColorTheme>('dark');
   const [error, setError] = useState<string>();
+  const [githubSource, setGithubSource] = useState('pjb0811/workbench');
+
+  const openGithub = () => {
+    const github = connectGithub(githubSource);
+
+    if (!github) {
+      setError('Enter a repository as owner/repo, optionally with @ref.');
+
+      return;
+    }
+
+    setError(undefined);
+    setConnection(github);
+  };
 
   const openFolder = async () => {
     setError(undefined);
@@ -124,6 +155,27 @@ function Demo() {
           >
             HTTP adapter (mock)
           </button>
+          <form
+            className="demo-github"
+            onSubmit={event => {
+              event.preventDefault();
+              openGithub();
+            }}
+          >
+            <input
+              aria-label="GitHub repository (owner/repo, optional @ref)"
+              className="demo-input"
+              value={githubSource}
+              onChange={event => setGithubSource(event.target.value)}
+            />
+            <button type="submit" className="demo-button">
+              Open GitHub repository
+            </button>
+          </form>
+          <p>
+            Public repositories only, without a token: 60 requests an hour per
+            IP.
+          </p>
           {error && <p role="alert">{error}</p>}
         </main>
       )}

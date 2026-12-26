@@ -65,13 +65,13 @@ export function App() {
 
 스타일을 넣기 전까지 Workbench는 스타일 없는 마크업만 그립니다. [Styling](https://workbench-guide.vercel.app/docs/styling) 문서에 모든 속성 목록과 바로 쓸 수 있는 Tailwind CSS v4 스타일시트가 있습니다.
 
-| 문서                                                               | 내용                                                           |
-| ------------------------------------------------------------------ | -------------------------------------------------------------- |
-| [Workbench](https://workbench-guide.vercel.app/docs/workbench)     | props, 저장, 탭, 읽기 전용, 테마, 크기 조절                    |
-| [File tree](https://workbench-guide.vercel.app/docs/file-tree)     | `FileTree` 단독 사용, 지연 로딩, 아이콘                        |
-| [File editor](https://workbench-guide.vercel.app/docs/file-editor) | `FileEditor`, 렌더러 계약, CodeMirror 진입점, 직접 만든 에디터 |
-| [Adapters](https://workbench-guide.vercel.app/docs/adapters)       | `createFsAdapter`, `createHttpAdapter`, 어댑터 직접 만들기     |
-| [Styling](https://workbench-guide.vercel.app/docs/styling)         | 모든 `data-*` 속성, inline 스타일, Tailwind CSS v4 스타일시트  |
+| 문서                                                               | 내용                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [Workbench](https://workbench-guide.vercel.app/docs/workbench)     | props, 저장, 탭, 읽기 전용, 테마, 크기 조절                             |
+| [File tree](https://workbench-guide.vercel.app/docs/file-tree)     | `FileTree` 단독 사용, 지연 로딩, 아이콘                                 |
+| [File editor](https://workbench-guide.vercel.app/docs/file-editor) | `FileEditor`, 렌더러 계약, CodeMirror 진입점, 직접 만든 에디터          |
+| [Adapters](https://workbench-guide.vercel.app/docs/adapters)       | `createFsAdapter`, `createHttpAdapter`, 어댑터 직접 만들기, GitHub 예제 |
+| [Styling](https://workbench-guide.vercel.app/docs/styling)         | 모든 `data-*` 속성, inline 스타일, Tailwind CSS v4 스타일시트           |
 
 ## 패키지 진입점
 
