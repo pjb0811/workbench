@@ -149,3 +149,67 @@ export function createMemoryAdapter(
 Keep `WorkbenchNode` plain and serializable. If your source needs handles or
 objects per node, keep them in a map keyed by `id` inside the adapter, as
 `createFsAdapter` does.
+
+## Example: a GitHub repository
+
+Workbench does not ship a GitHub adapter: a third-party API's versions, rate
+limits and authentication are better owned by the app that uses them
+([#41](https://github.com/pjb0811/workbench/issues/41)). The
+dev demo includes one as an example of a custom adapter over a real API,
+[`demo/github-adapter.ts`](https://github.com/pjb0811/workbench/blob/main/demo/github-adapter.ts).
+Copy it into your app and adjust it.
+
+```ts
+import { createGithubAdapter } from './github-adapter';
+
+const adapter = createGithubAdapter({
+  owner: 'pjb0811',
+  repo: 'workbench',
+  // Branch, tag or commit SHA. Omit it for the default branch.
+  ref: 'main',
+});
+
+<Workbench adapter={adapter} renderEditor={codeEditorRenderer} readOnly />;
+```
+
+It uses the [Contents API](https://docs.github.com/en/rest/repos/contents),
+whose one-directory-per-request listing matches `getTree` and `loadChildren`:
+
+| Method         | Request                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `getTree`      | `GET /repos/{owner}/{repo}/contents?ref=…`                                              |
+| `loadChildren` | `GET /repos/{owner}/{repo}/contents/{path}?ref=…`; node ids are repository paths        |
+| `readFile`     | The same URL with `Accept: application/vnd.github.raw+json`, which returns the raw text |
+| `writeFile`    | Rejects with `The GitHub adapter is read-only.`; render the widget with `readOnly`      |
+
+- **Errors.** A failed request rejects with the method, the path and the
+  status, such as `readFile src/a.ts failed: 404`. When the rate limit is used
+  up, the message says so and gives the reset time.
+- **What is listed.** Directories come first, then files, by name. A symlink is
+  listed as a file and reads as its target. Submodules point at other
+  repositories and are left out.
+- **Limits.** `api.github.com` allows browser requests from any origin, so a
+  public repository works from a static site without a server. Without a token
+  GitHub allows 60 requests an hour per IP, and every expanded folder and
+  opened file is one request. A directory listing returns at most 1,000
+  entries.
+
+### Tokens stay on a server
+
+Never put a personal access token in browser code: anyone who opens the page
+can read it. For private repositories or a higher rate limit, send requests
+through a small proxy of your own that adds the token server-side, and point
+the adapter at it with `baseUrl`. The proxy should accept only your site's
+`Origin`, so other sites cannot spend your token.
+
+```ts
+const adapter = createGithubAdapter({
+  owner: 'my-org',
+  repo: 'private-repo',
+  // Forwards /repos/... to https://api.github.com with an Authorization header.
+  baseUrl: 'https://example.com/github-proxy',
+});
+```
+
+`headers` adds request headers, for example one your proxy expects. It is sent
+from the browser, so it must not carry a secret either.
