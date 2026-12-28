@@ -27,33 +27,35 @@ over stylesheet rules, so override them only with `!important`.
 
 ## Attributes
 
-| Selector                          | Meaning                                                                                                               |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `[data-workbench]`                | Widget root                                                                                                           |
-| `[data-workbench][data-theme]`    | `dark` or `light`, from `colorTheme`                                                                                  |
-| `[data-workbench][data-readonly]` | Read-only widget                                                                                                      |
-| `[data-workbench][data-resizing]` | Present while the sidebar is being resized                                                                            |
-| `[data-workbench-sidebar]`        | Region that holds the tree                                                                                            |
-| `[data-workbench-resize-handle]`  | Sidebar separator (`role="separator"`); `data-dragging` while dragged                                                 |
-| `[data-workbench-main]`           | Region that holds the tabs and the editor; `aria-busy` while a file opens                                             |
-| `[data-workbench-tree]`           | Tree `<nav>`; `data-loading` while the root loads                                                                     |
-| `[data-workbench-tree-error]`     | Load error inside a standalone `FileTree` without `onError`; `Workbench` shows it in `[data-workbench-error]` instead |
-| `[data-workbench-node]`           | Tree row (`role="treeitem"`); `data-kind` is `file` or `directory`, plus `data-selected` and `data-expanded`          |
-| `[data-workbench-node-content]`   | Row content, indented by depth                                                                                        |
-| `[data-workbench-node-arrow]`     | Directory disclosure arrow; `data-open` while expanded                                                                |
-| `[data-workbench-node-icon]`      | Consumer icon wrapper, omitted when `renderIcon` returns nothing                                                      |
-| `[data-workbench-node-name]`      | File or directory name                                                                                                |
-| `[data-workbench-tabs]`           | Tab list (`role="tablist"`)                                                                                           |
-| `[data-workbench-tab]`            | One tab; `data-active`, `data-dirty`, `data-dragging` and `data-drop-target` reflect its state                        |
-| `[data-workbench-tab-label]`      | Button that activates the tab (`role="tab"`)                                                                          |
-| `[data-workbench-tab-icon]`       | Consumer icon wrapper, omitted when `renderIcon` returns nothing                                                      |
-| `[data-workbench-tab-name]`       | File name                                                                                                             |
-| `[data-workbench-tab-close]`      | Close button                                                                                                          |
-| `[data-workbench-save]`           | Save button for the active tab; `data-dirty` while it has unsaved edits                                               |
-| `[data-workbench-error]`          | Error message (`role="alert"`)                                                                                        |
-| `[data-workbench-empty]`          | Shown while no file is open                                                                                           |
-| `[data-workbench-editor]`         | Editor wrapper owned by Workbench; `data-readonly` when read-only                                                     |
-| `[data-workbench-content]`        | Element that contains the renderer's output                                                                           |
+| Selector                          | Meaning                                                                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `[data-workbench]`                | Widget root                                                                                                                            |
+| `[data-workbench][data-theme]`    | `dark` or `light`, from `colorTheme`                                                                                                   |
+| `[data-workbench][data-readonly]` | Read-only widget                                                                                                                       |
+| `[data-workbench][data-resizing]` | Present while the sidebar is being resized                                                                                             |
+| `[data-workbench-sidebar]`        | Region that holds the tree                                                                                                             |
+| `[data-workbench-resize-handle]`  | Sidebar separator (`role="separator"`); `data-dragging` while dragged                                                                  |
+| `[data-workbench-main]`           | Region that holds the tabs and the editor; `aria-busy` while a file opens                                                              |
+| `[data-workbench-tree]`           | Tree `<nav>`; `data-loading` while the root loads                                                                                      |
+| `[data-workbench-tree-error]`     | Load error inside a standalone `FileTree` without `onError`; `Workbench` shows it in `[data-workbench-error]` instead                  |
+| `[data-workbench-node]`           | Tree row (`role="treeitem"`); `data-kind` is `file` or `directory`, plus `data-selected` and `data-expanded`                           |
+| `[data-workbench-node-content]`   | Row content, indented by depth                                                                                                         |
+| `[data-workbench-node-arrow]`     | Directory disclosure arrow; `data-open` while expanded                                                                                 |
+| `[data-workbench-node-icon]`      | Consumer icon wrapper, omitted when `renderIcon` returns nothing                                                                       |
+| `[data-workbench-node-name]`      | File or directory name                                                                                                                 |
+| `[data-workbench-tabs]`           | Tab list (`role="tablist"`)                                                                                                            |
+| `[data-workbench-tab]`            | One tab; `data-active`, `data-dirty`, `data-dragging` and `data-drop-target` reflect its state                                         |
+| `[data-workbench-tab-label]`      | Button that activates the tab (`role="tab"`)                                                                                           |
+| `[data-workbench-tab-icon]`       | Consumer icon wrapper, omitted when `renderIcon` returns nothing                                                                       |
+| `[data-workbench-tab-name]`       | File name                                                                                                                              |
+| `[data-workbench-tab-close]`      | Close button                                                                                                                           |
+| `[data-workbench-tabs-status]`    | Polite live region that announces a tab moved by keyboard; visually hidden by inline styles                                            |
+| `[data-workbench-save]`           | Save button for the active tab; `data-dirty` while it has unsaved edits                                                                |
+| `[data-workbench-error]`          | Error message (`role="alert"`)                                                                                                         |
+| `[data-workbench-empty]`          | Shown while no file is open                                                                                                            |
+| `[data-workbench-panel]`          | Tab panel (`role="tabpanel"`) around `[data-workbench-editor]`; inline styles make it a flex column that fills `[data-workbench-main]` |
+| `[data-workbench-editor]`         | Editor wrapper owned by Workbench; `data-readonly` when read-only                                                                      |
+| `[data-workbench-content]`        | Element that contains the renderer's output                                                                                            |
 
 `data-dirty` is a shared state attribute: it appears on both the save button
 and a tab.
