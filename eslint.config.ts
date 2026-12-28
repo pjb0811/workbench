@@ -125,4 +125,14 @@ export default tseslint.config([
     },
   },
   eslintConfigPrettier,
+  // Mechanical rules from sections E and K of the shared `coding-style` skill.
+  // This block comes after eslint-config-prettier, which turns `curly` off.
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: {
+      curly: ['error', 'all'],
+      'no-nested-ternary': 'error',
+      'no-restricted-syntax': ['error', 'TSEnumDeclaration'],
+    },
+  },
 ]);
