@@ -28,7 +28,7 @@ Write comments for someone reading the code now: say what the code does first, g
 
 ## Shared skills
 
-Procedures shared by every pjb0811 repository are global Claude Code skills in the public repository [`pjb0811/skills`](https://github.com/pjb0811/skills), and the shared decisions are in its [`global/CLAUDE.md`](https://github.com/pjb0811/skills/blob/main/global/CLAUDE.md). Agents without them installed follow the summaries in this file.
+The decisions and procedures shared by every pjb0811 repository are in the public repository [`pjb0811/skills`](https://github.com/pjb0811/skills). Decisions (language and format of commit messages, issues and PRs, commit author, no trailers or AI tool notices, code style defaults) are in the global instructions [`global/CLAUDE.md`](https://github.com/pjb0811/skills/blob/main/global/CLAUDE.md) (linked as `~/.claude/CLAUDE.md`), and procedures are the global Claude Code skills below. This file does not repeat them.
 
 | Skill                                 | Use                                                                                                                                                                                                                                                                |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -38,11 +38,3 @@ Procedures shared by every pjb0811 repository are global Claude Code skills in t
 | `shared-library-first`                | Reusable UI goes to ui-kit and hooks to use-hooks first                                                                                                                                                                                                            |
 | `ref-verification`                    | Read repository state from git refs, not the worktree                                                                                                                                                                                                              |
 | `repo-settings`                       | Align the repository's GitHub settings (merge methods, auto-merge, default-branch ruleset) with the standard                                                                                                                                                       |
-
-### Commit messages
-
-- `type(scope): summary`: English imperative, lowercase start, no period, no gitmoji.
-- Add a scope only when the change stays in one area. Never use the branch name.
-- A breaking change puts `!` after the type or scope (`refactor(api)!: …`).
-- The body is `-` bullets saying concretely what changed; for a breaking change, what breaks and what replaces it.
-- No trailers such as `Co-Authored-By`.
