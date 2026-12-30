@@ -665,6 +665,180 @@ describe('Workbench', () => {
       expect(tabFor('c.ts').hasAttribute('data-drop-target')).toBe(false);
     });
 
+    describe('keyboard', () => {
+      const tab = (name: string) => screen.getByRole('tab', { name });
+      const focusedTab = () => document.activeElement?.textContent;
+      const press = (name: string, key: string, init: KeyboardEventInit = {}) =>
+        fireEvent.keyDown(tab(name), { key, ...init });
+
+      const openThree = async (props = {}) => {
+        const adapter = createAdapter({
+          'a.ts': 'a',
+          'b.ts': 'b',
+          'c.ts': 'c',
+        });
+
+        render(
+          <Workbench
+            adapter={adapter}
+            renderEditor={renderTextarea}
+            {...props}
+          />,
+        );
+
+        await openFile('a.ts');
+        await openFile('b.ts');
+        await openFile('c.ts');
+        fireEvent.click(tab('b.ts'));
+      };
+
+      it('puts only the active tab in the tab order', async () => {
+        await openThree();
+
+        expect(screen.getAllByRole('tab').map(item => item.tabIndex)).toEqual([
+          -1, 0, -1,
+        ]);
+        expect(
+          screen.getByRole('button', { name: 'Close a.ts' }).tabIndex,
+        ).toBe(-1);
+
+        // Inside the list the focused tab takes its place, so Tab leaves the
+        // list from any tab.
+        act(() => tab('a.ts').focus());
+
+        expect(screen.getAllByRole('tab').map(item => item.tabIndex)).toEqual([
+          0, -1, -1,
+        ]);
+
+        act(() => tab('a.ts').blur());
+
+        expect(screen.getAllByRole('tab').map(item => item.tabIndex)).toEqual([
+          -1, 0, -1,
+        ]);
+      });
+
+      it('moves focus with the arrows, Home and End, and wraps', async () => {
+        await openThree();
+        tab('b.ts').focus();
+
+        press('b.ts', 'ArrowRight');
+
+        expect(focusedTab()).toBe('c.ts');
+
+        press('c.ts', 'ArrowRight');
+
+        expect(focusedTab()).toBe('a.ts');
+
+        press('a.ts', 'ArrowLeft');
+
+        expect(focusedTab()).toBe('c.ts');
+
+        press('c.ts', 'Home');
+
+        expect(focusedTab()).toBe('a.ts');
+
+        press('a.ts', 'End');
+
+        expect(focusedTab()).toBe('c.ts');
+        // Focus alone does not activate a tab.
+        expect(activeTab()).toBe('b.ts');
+      });
+
+      it('closes the focused tab with Delete or Backspace and focuses the new active tab', async () => {
+        await openThree();
+        tab('b.ts').focus();
+
+        await act(async () => {
+          press('b.ts', 'Delete');
+        });
+
+        expect(tabNames()).toEqual(['a.ts', 'c.ts']);
+        expect(activeTab()).toBe('c.ts');
+        expect(focusedTab()).toBe('c.ts');
+
+        await act(async () => {
+          press('c.ts', 'Backspace');
+        });
+
+        expect(tabNames()).toEqual(['a.ts']);
+        expect(focusedTab()).toBe('a.ts');
+      });
+
+      it('asks onBeforeCloseTab before closing a dirty tab by key', async () => {
+        const onBeforeCloseTab = vi.fn(() => false);
+
+        await openThree({ onBeforeCloseTab });
+        fireEvent.change(screen.getByRole('textbox', { name: 'b.ts' }), {
+          target: { value: 'b2' },
+        });
+        tab('b.ts').focus();
+
+        await act(async () => {
+          press('b.ts', 'Delete');
+        });
+
+        expect(onBeforeCloseTab).toHaveBeenCalledOnce();
+        expect(tabNames()).toEqual(['a.ts', 'b.ts', 'c.ts']);
+        expect(focusedTab()).toBe('b.ts');
+      });
+
+      it('moves the focused tab with Alt+Shift+arrows, keeps focus and announces it', async () => {
+        await openThree();
+        tab('a.ts').focus();
+
+        press('a.ts', 'ArrowRight', { altKey: true, shiftKey: true });
+
+        expect(tabNames()).toEqual(['b.ts', 'a.ts', 'c.ts']);
+        expect(focusedTab()).toBe('a.ts');
+        expect(
+          document.querySelector('[data-workbench-tabs-status]')?.textContent,
+        ).toBe('a.ts moved to position 2 of 3');
+
+        press('a.ts', 'ArrowLeft', { altKey: true, shiftKey: true });
+        press('a.ts', 'ArrowLeft', { altKey: true, shiftKey: true });
+
+        expect(tabNames()).toEqual(['a.ts', 'b.ts', 'c.ts']);
+        expect(focusedTab()).toBe('a.ts');
+        expect(
+          document
+            .querySelector('[data-workbench-tabs-status]')
+            ?.getAttribute('aria-live'),
+        ).toBe('polite');
+      });
+
+      it('ignores arrows with other modifiers', async () => {
+        await openThree();
+        tab('b.ts').focus();
+
+        press('b.ts', 'ArrowRight', { ctrlKey: true });
+        press('b.ts', 'ArrowRight', { altKey: true });
+        press('b.ts', 'Delete', { metaKey: true });
+
+        expect(tabNames()).toEqual(['a.ts', 'b.ts', 'c.ts']);
+        expect(focusedTab()).toBe('b.ts');
+      });
+
+      it('links each tab to the editor panel', async () => {
+        await openThree();
+
+        const panel = screen.getByRole('tabpanel');
+
+        expect(panel.getAttribute('aria-labelledby')).toBe(tab('b.ts').id);
+        expect(
+          screen
+            .getAllByRole('tab')
+            .every(item => item.getAttribute('aria-controls') === panel.id),
+        ).toBe(true);
+        expect(panel.querySelector('textarea[aria-label="b.ts"]')).toBeTruthy();
+
+        fireEvent.click(tab('c.ts'));
+
+        expect(
+          screen.getByRole('tabpanel').getAttribute('aria-labelledby'),
+        ).toBe(tab('c.ts').id);
+      });
+    });
+
     it('labels the close button of a dirty tab and renders tab icons', async () => {
       const adapter = createAdapter({ 'a.ts': 'a' });
 

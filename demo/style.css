@@ -92,6 +92,20 @@ body {
   color: var(--muted);
 }
 
+.demo-github {
+  display: flex;
+  gap: 8px;
+}
+
+.demo-input {
+  width: 260px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: inherit;
+}
+
 .demo-body {
   flex: 1;
   min-height: 0;

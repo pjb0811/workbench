@@ -41,13 +41,13 @@ const childrenOf = (parent: string) => {
 
   return [...names]
     .map(([name, kind]) => ({ id: `${prefix}${name}`, name, kind }))
-    .sort((a, b) =>
-      a.kind === b.kind
-        ? a.name.localeCompare(b.name)
-        : a.kind === 'directory'
-          ? -1
-          : 1,
-    );
+    .sort((a, b) => {
+      if (a.kind !== b.kind) {
+        return a.kind === 'directory' ? -1 : 1;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
 };
 
 // Enough latency to show the tree's loading state.
